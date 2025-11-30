@@ -1,0 +1,68 @@
+# Decision Tree Classifier for Breast Cancer Dataset
+
+
+# 1. Import libraries
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+
+# 2. Load dataset
+# Make sure breast-cancer.csv is in the same folder as this script
+data = pd.read_csv("Breast_Cancer.csv")
+
+# Quick inspection
+print("Dataset shape:", data.shape)
+print(data.head())
+
+# 3. Preprocess data
+# Target column is usually 'diagnosis' (M = malignant, B = benign)
+X = data.drop("Status", axis=1)
+y = data["Status"].map({"Alive": 0, "Dead": 1})  # Encode target
+
+# Identify categorical columns for one-hot encoding
+categorical_cols = X.select_dtypes(include='object').columns
+X = pd.get_dummies(X, columns=categorical_cols, drop_first=True) # Apply one-hot encoding
+
+# 4. Train-test split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# 5. Build Decision Tree Classifier
+dt = DecisionTreeClassifier(
+    criterion="entropy",   # or "gini"
+    max_depth=5,           # tune this for performance
+    random_state=42
+)
+
+# Train model
+dt.fit(X_train, y_train)
+
+# 6. Evaluate model
+y_pred = dt.predict(X_test)
+
+print("\nModel Performance:")
+print("Accuracy:", accuracy_score(y_test, y_pred))
+print("Confusion Matrix:\n", confusion_matrix(y_test, y_pred))
+print("Classification Report:\n", classification_report(y_test, y_pred))
+
+# 7. Visualize the tree
+plt.figure(figsize=(20,10))
+plot_tree(
+    dt,
+    feature_names=X.columns,
+    class_names=["Alive", "Dead"],
+    filled=True,
+    fontsize=10
+)
+plt.show()
+
+# 8. Feature importance
+importance = pd.DataFrame({
+    "Feature": X.columns,
+    "Importance": dt.feature_importances_
+}).sort_values(by="Importance", ascending=False)
+
+print("\nFeature Importance:\n", importance)
